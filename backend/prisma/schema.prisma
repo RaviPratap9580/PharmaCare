@@ -1,0 +1,295 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 1: Authentication & Users
+// -----------------------------------------------------------------------------
+
+model User {
+  id             BigInt    @id @default(autoincrement())
+  full_name      String
+  email          String    @unique
+  password_hash  String
+  role           Role      @default(PATIENT)
+  profile_image  String?   @db.Text
+  status                 Status    @default(ACTIVE)
+  is_verified            Boolean   @default(false)
+  verification_token     String?   @db.Text
+  reset_password_token   String?   @db.Text
+  reset_password_expires DateTime?
+  created_at             DateTime  @default(now())
+  updated_at             DateTime  @updatedAt
+
+  // Relations
+  profile               Profile?
+  symptomAnalyses       SymptomAnalysis[]
+  prescriptionGuidances PrescriptionGuidance[]
+  hospitalSearches      HospitalSearch[]
+  savedHospitals        SavedHospital[]
+  medicalReports        MedicalReport[]
+  chatSessions          ChatSession[]
+  activityLogs          ActivityLog[]
+  notifications         Notification[]
+  recoveryEstimates     RecoveryEstimate[]
+  appointments          Appointment[]
+  bmiRecords            BMIRecord[]
+
+  @@map("users")
+}
+
+enum Role {
+  ADMIN
+  PATIENT
+  PHARMACIST
+}
+
+enum Status {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+model Profile {
+  user_id       BigInt   @id
+  phone         String?  @unique
+  gender        Gender?
+  dob           DateTime?
+  address_line1 String?
+  address_line2 String?
+  city          String?
+  state         String?
+  postal_code   String?
+  country       String?  @default("India")
+  updated_at    DateTime @updatedAt
+
+  user          User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 2 & 3: AI Health Analysis (Symptoms & Prescriptions)
+// -----------------------------------------------------------------------------
+
+model SymptomAnalysis {
+  id             BigInt   @id @default(autoincrement())
+  user_id        BigInt
+  symptoms       String   @db.Text
+  ai_response    Json
+  severity_level String
+  created_at     DateTime @default(now())
+
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("symptom_analysis")
+}
+
+model PrescriptionGuidance {
+  id                  BigInt   @id @default(autoincrement())
+  user_id             BigInt
+  predicted_condition String
+  guidance            Json
+  created_at          DateTime @default(now())
+
+  user                User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("prescription_guidance")
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 5: Nearby Hospital Finder
+// -----------------------------------------------------------------------------
+
+model HospitalSearch {
+  id                  BigInt   @id @default(autoincrement())
+  user_id             BigInt
+  latitude            Float
+  longitude           Float
+  search_results_json Json
+  created_at          DateTime @default(now())
+
+  user                User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("hospital_searches")
+}
+
+model SavedHospital {
+  id                 BigInt   @id @default(autoincrement())
+  user_id            BigInt
+  place_id           String
+  hospital_name      String
+  hospital_data_json Json
+  created_at         DateTime @default(now())
+
+  user               User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("saved_hospitals")
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 6: Medical Report Analyzer
+// -----------------------------------------------------------------------------
+
+model MedicalReport {
+  id             BigInt   @id @default(autoincrement())
+  user_id        BigInt
+  file_name      String   @db.Text
+  file_type      String
+  file_path      String   @db.Text
+  extracted_text String?  @db.LongText
+  analysis_json  Json?
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("medical_reports")
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 7: AI Healthcare Chatbot
+// -----------------------------------------------------------------------------
+
+model ChatSession {
+  id         BigInt   @id @default(autoincrement())
+  user_id    BigInt
+  title      String
+  created_at DateTime @default(now())
+
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  messages   ChatMessage[]
+
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id         BigInt   @id @default(autoincrement())
+  session_id BigInt
+  sender     SenderRole
+  message    String   @db.Text
+  created_at DateTime @default(now())
+
+  session    ChatSession @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@map("chat_messages")
+}
+
+enum SenderRole {
+  USER
+  AI
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 9: Admin Panel & Logging
+// -----------------------------------------------------------------------------
+
+model ActivityLog {
+  id           BigInt   @id @default(autoincrement())
+  user_id      BigInt?
+  action       String
+  details_json Json?
+  created_at   DateTime @default(now())
+
+  user         User?    @relation(fields: [user_id], references: [id], onDelete: SetNull)
+
+  @@map("activity_logs")
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 8: Recovery Estimator
+// -----------------------------------------------------------------------------
+
+model Notification {
+  id         BigInt   @id @default(autoincrement())
+  user_id    BigInt
+  title      String
+  message    String   @db.Text
+  is_read    Boolean  @default(false)
+  created_at DateTime @default(now())
+
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 8: Recovery Estimator
+// -----------------------------------------------------------------------------
+
+model RecoveryEstimate {
+  id              BigInt   @id @default(autoincrement())
+  user_id         BigInt
+  condition       String
+  estimate_json   Json
+  created_at      DateTime @default(now())
+
+  user            User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("recovery_estimates")
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 10: Appointments
+// -----------------------------------------------------------------------------
+
+model Appointment {
+  id              BigInt   @id @default(autoincrement())
+  user_id         BigInt
+  facility_id     String
+  facility_name   String
+  doctor_name     String?
+  patient_name    String
+  phone           String
+  email           String
+  appointment_date String
+  appointment_time String
+  reason          String?  @db.Text
+  status          AppointmentStatus @default(CONFIRMED)
+  created_at      DateTime @default(now())
+
+  user            User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("appointments")
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 11: BMI Analyzer
+// -----------------------------------------------------------------------------
+
+model BMIRecord {
+  id         BigInt   @id @default(autoincrement())
+  user_id    BigInt
+  height     Float
+  weight     Float
+  age        Int
+  gender     String
+  bmi        Float
+  category   String
+  analysis   Json
+  created_at DateTime @default(now())
+
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("bmi_records")
+}
+
