@@ -5,7 +5,7 @@ services:
     image: mysql:8.0
     container_name: pharmeasy_db
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-@Ravi9580}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
       MYSQL_DATABASE: pharmeasy_db
     ports:
       - "3306:3306"
@@ -14,18 +14,18 @@ services:
     restart: unless-stopped
 
   backend:
-    build: 
+    build:
       context: ./backend
     container_name: pharmeasy_backend
     ports:
       - "5000:5000"
     environment:
-      - NODE_ENV=production
-      - DATABASE_URL=mysql://root:@Ravi9580@db:3306/pharmeasy_db
-      - JWT_SECRET=${JWT_SECRET:-supersecretjwtkeyforpharmeasy123}
-      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-supersecretrefreshkeyforpharmeasy456}
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
+      NODE_ENV: production
+      DATABASE_URL: mysql://root:${MYSQL_PASSWORD}@db:3306/pharmeasy_db
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY}
     depends_on:
       - db
     restart: unless-stopped
@@ -34,7 +34,7 @@ services:
     build:
       context: ./frontend
       args:
-        - VITE_API_URL=/api
+        VITE_API_URL: /api
     container_name: pharmeasy_frontend
     ports:
       - "80:80"
