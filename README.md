@@ -129,7 +129,7 @@ PharmaCare
 
 ⚙️ Installation
 Clone Repository
-git clone https://github.com/your-username/PharmaCare.git
+git clone https://github.com/RaviPratap9580/PharmaCare.git
 
 cd PharmaCare
 Install Frontend
